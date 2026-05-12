@@ -1,3 +1,5 @@
 node_modules/
 dist/
 .worktrees/
+enriched_materials.json
+docs/superpowers/
