@@ -35,10 +35,12 @@ npm run build
 - `npm test`: valida comportamento do engine (22 testes)
 - `npm run build`: valida tipagem com `tsc --noEmit`
 
-## Quickstart
+## Tutorial
+
+### Passo 1: Calcule os scores do material
 
 ```ts
-import { calculateMaterialScores, classifyNote } from './src/engine'
+import { calculateMaterialScores } from './src/engine'
 
 const material = {
   physchem: { molecular_weight: 136.24, vapor_pressure: 200 },
@@ -46,9 +48,88 @@ const material = {
 }
 
 const scores = calculateMaterialScores(material)
-const note = classifyNote(scores.volatility_score)
+console.log(scores)
+// { volatility_score: 0.79..., tenacity_score: 0.61... }
+```
 
-console.log(scores, note)
+### Passo 2: Use funcoes individuais (opcional)
+
+```ts
+import { calculateVolatility, calculateTenacity } from './src/engine'
+
+const material = {
+  physchem: { molecular_weight: 294.44, vapor_pressure: 0.0001 },
+  molecular: { xlogp: 5.6, rotatable_bonds: 5, tpsa: 0 }
+}
+
+const volatility = calculateVolatility(material)
+const tenacity = calculateTenacity(material)
+
+console.log(volatility, tenacity)
+```
+
+### Passo 3: Classifique a nota olfativa
+
+```ts
+import { classifyNote } from './src/engine'
+
+console.log(classifyNote(0.8))  // TOP NOTE (alta volatilidade)
+console.log(classifyNote(0.5))  // HEART (nota media)
+console.log(classifyNote(0.2))  // BASE (baixa volatilidade)
+```
+
+### Passo 4: Customize os pesos (opcional)
+
+```ts
+import { calculateMaterialScores } from './src/engine'
+
+const material = {
+  physchem: { molecular_weight: 225, vapor_pressure: 0 },
+  molecular: { xlogp: 3, rotatable_bonds: 0, tpsa: 0 }
+}
+
+const scores = calculateMaterialScores(material, {
+  volatilityWeights: { vaporPressure: 1 },
+  tenacityWeights: { rotatableBonds: 1 }
+})
+
+console.log(scores)
+```
+
+### Dados faltantes
+
+O engine ignora automaticamente valores invalidos e usa fallback neutro (0.5):
+
+```ts
+import { calculateMaterialScores } from './src/engine'
+
+const scores = calculateMaterialScores({})
+// { volatility_score: 0.5, tenacity_score: 0.5 }
+```
+
+## Referencia Rapida
+
+| Funcao | Descricao |
+|--------|------------|
+| `calculateMaterialScores(input, options?)` | Calcula ambos os scores |
+| `calculateVolatility(input, weights?)` | Calcula apenas volatility_score |
+| `calculateTenacity(input, weights?)` | Calcula apenas tenacity_score |
+| `classifyNote(score)` | Classifica: TOP NOTE / HEART / BASE |
+
+### Estrutura de entrada
+
+```ts
+type MaterialInput = {
+  physchem?: {
+    molecular_weight?: number
+    vapor_pressure?: string | number
+  }
+  molecular?: {
+    xlogp?: number
+    rotatable_bonds?: number
+    tpsa?: number
+  }
+}
 ```
 
 ## Documentacao detalhada
