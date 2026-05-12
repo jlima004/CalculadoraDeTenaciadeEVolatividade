@@ -30,6 +30,11 @@ npm test
 npm run build
 ```
 
+## Status de qualidade
+
+- `npm test`: valida comportamento do engine (22 testes)
+- `npm run build`: valida tipagem com `tsc --noEmit`
+
 ## Quickstart
 
 ```ts
