@@ -45,6 +45,7 @@ import {
 } from '../engine/weights'
 import { calculateTenacity } from '../engine/tenacity'
 import { calculateVolatility, normalizeVaporPressure } from '../engine/volatility'
+import { calculateMaterialScores, classifyNote } from '../engine'
 
 describe('weights', () => {
   it('uses the configured default engine weights', () => {
@@ -179,5 +180,51 @@ describe('tenacity engine', () => {
     }
 
     expect(calculateTenacity(material, { molecularWeight: 1, xlogp: 0, rotatableBonds: 0 })).toBe(1)
+  })
+})
+
+describe('public engine API', () => {
+  it('returns volatility and tenacity scores for a material', () => {
+    const material = {
+      physchem: { molecular_weight: 136.24, vapor_pressure: 200 },
+      molecular: { xlogp: 4.5, rotatable_bonds: 1, tpsa: 0 }
+    }
+
+    expect(calculateMaterialScores(material)).toEqual({
+      volatility_score: expect.any(Number),
+      tenacity_score: expect.any(Number)
+    })
+    expect(calculateMaterialScores(material).volatility_score).toBeCloseTo(0.7961, 4)
+  })
+
+  it('returns neutral valid scores for completely missing data', () => {
+    expect(calculateMaterialScores({})).toEqual({
+      volatility_score: 0.5,
+      tenacity_score: 0.5
+    })
+  })
+
+  it('classifies note family from volatility score', () => {
+    expect(classifyNote(0.71)).toBe('TOP NOTE')
+    expect(classifyNote(0.7)).toBe('HEART')
+    expect(classifyNote(0.3)).toBe('HEART')
+    expect(classifyNote(0.29)).toBe('BASE')
+  })
+
+  it('passes custom weights through the public API', () => {
+    const material = {
+      physchem: { molecular_weight: 225, vapor_pressure: 0 },
+      molecular: { xlogp: 3, rotatable_bonds: 0, tpsa: 0 }
+    }
+
+    expect(
+      calculateMaterialScores(material, {
+        volatilityWeights: { vaporPressure: 1, molecularWeight: 0, xlogp: 0 },
+        tenacityWeights: { rotatableBonds: 1, xlogp: 0, molecularWeight: 0 }
+      })
+    ).toEqual({
+      volatility_score: 0,
+      tenacity_score: 1
+    })
   })
 })
