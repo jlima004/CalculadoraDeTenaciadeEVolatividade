@@ -43,6 +43,7 @@ import {
   mergeWeights,
   weightedAverage
 } from '../engine/weights'
+import { calculateVolatility, normalizeVaporPressure } from '../engine/volatility'
 
 describe('weights', () => {
   it('uses the configured default engine weights', () => {
@@ -85,5 +86,50 @@ describe('weights', () => {
       molecularWeight: 0.3,
       xlogp: 0.2
     })
+  })
+})
+
+describe('volatility engine', () => {
+  it('normalizes vapor pressure on a log10 scale', () => {
+    expect(normalizeVaporPressure(0)).toBe(0)
+    expect(normalizeVaporPressure('100')).toBe(1)
+    expect(normalizeVaporPressure(-1)).toBeUndefined()
+    expect(normalizeVaporPressure('invalid')).toBeUndefined()
+  })
+
+  it('scores a light high-vapor-pressure material as highly volatile', () => {
+    const limonene = {
+      physchem: { molecular_weight: 136.24, vapor_pressure: 200 },
+      molecular: { xlogp: 4.5 }
+    }
+
+    expect(calculateVolatility(limonene)).toBeCloseTo(0.7961, 4)
+  })
+
+  it('rebases weights when vapor pressure is missing', () => {
+    const material = {
+      physchem: { molecular_weight: 200 },
+      molecular: { xlogp: 3 }
+    }
+
+    expect(calculateVolatility(material)).toBeCloseTo(0.5429, 4)
+  })
+
+  it('ignores invalid molecular features and always returns a valid score', () => {
+    const material = {
+      physchem: { molecular_weight: Number.NaN, vapor_pressure: -10 },
+      molecular: { xlogp: Number.NaN }
+    }
+
+    expect(calculateVolatility(material)).toBe(0.5)
+  })
+
+  it('uses custom volatility weights when provided', () => {
+    const material = {
+      physchem: { molecular_weight: 225, vapor_pressure: 0 },
+      molecular: { xlogp: 3 }
+    }
+
+    expect(calculateVolatility(material, { vaporPressure: 1, molecularWeight: 0, xlogp: 0 })).toBe(0)
   })
 })
