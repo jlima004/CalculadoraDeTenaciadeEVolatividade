@@ -36,3 +36,54 @@ describe('normalization', () => {
     expect(normalizeFinite(225, NORMALIZATION_RANGES.molecularWeight)).toBe(0.5)
   })
 })
+
+import {
+  DEFAULT_TENACITY_WEIGHTS,
+  DEFAULT_VOLATILITY_WEIGHTS,
+  mergeWeights,
+  weightedAverage
+} from '../engine/weights'
+
+describe('weights', () => {
+  it('uses the configured default engine weights', () => {
+    expect(DEFAULT_VOLATILITY_WEIGHTS).toEqual({
+      vaporPressure: 0.5,
+      molecularWeight: 0.3,
+      xlogp: 0.2
+    })
+    expect(DEFAULT_TENACITY_WEIGHTS).toEqual({
+      xlogp: 0.4,
+      molecularWeight: 0.4,
+      rotatableBonds: 0.2,
+      tpsaPenalty: 0.1
+    })
+  })
+
+  it('rebases weights across only usable feature values', () => {
+    expect(
+      weightedAverage([
+        { value: undefined, weight: 0.5 },
+        { value: Number.NaN, weight: 0.9 },
+        { value: 0.25, weight: 0.3 },
+        { value: 0.75, weight: 0.2 }
+      ])
+    ).toBeCloseTo(0.45, 5)
+  })
+
+  it('returns the neutral fallback when no features are usable', () => {
+    expect(weightedAverage([{ value: undefined, weight: 1 }])).toBe(0.5)
+  })
+
+  it('merges finite non-negative custom weights and keeps defaults for invalid custom values', () => {
+    expect(
+      mergeWeights(DEFAULT_VOLATILITY_WEIGHTS, {
+        vaporPressure: 0.7,
+        molecularWeight: Number.NaN
+      })
+    ).toEqual({
+      vaporPressure: 0.7,
+      molecularWeight: 0.3,
+      xlogp: 0.2
+    })
+  })
+})
