@@ -43,6 +43,7 @@ import {
   mergeWeights,
   weightedAverage
 } from '../engine/weights'
+import { calculateTenacity } from '../engine/tenacity'
 import { calculateVolatility, normalizeVaporPressure } from '../engine/volatility'
 
 describe('weights', () => {
@@ -131,5 +132,52 @@ describe('volatility engine', () => {
     }
 
     expect(calculateVolatility(material, { vaporPressure: 1, molecularWeight: 0, xlogp: 0 })).toBe(0)
+  })
+})
+
+describe('tenacity engine', () => {
+  it('scores a heavier hydrophobic material as tenacious', () => {
+    const muskLikeMaterial = {
+      physchem: { molecular_weight: 294.44, vapor_pressure: 0.0001 },
+      molecular: { xlogp: 5.6, rotatable_bonds: 5, tpsa: 0 }
+    }
+
+    expect(calculateTenacity(muskLikeMaterial)).toBeCloseTo(0.7167, 4)
+  })
+
+  it('applies the TPSA penalty when TPSA is available', () => {
+    const material = {
+      physchem: { molecular_weight: 300 },
+      molecular: { xlogp: 5, rotatable_bonds: 2, tpsa: 120 }
+    }
+
+    expect(calculateTenacity(material)).toBeCloseTo(0.6590, 4)
+  })
+
+  it('rebases weights when rotatable bonds are missing', () => {
+    const material = {
+      physchem: { molecular_weight: 225 },
+      molecular: { xlogp: 3 }
+    }
+
+    expect(calculateTenacity(material)).toBe(0.5)
+  })
+
+  it('ignores invalid feature values and returns a valid score', () => {
+    const material = {
+      physchem: { molecular_weight: Number.NaN },
+      molecular: { xlogp: Number.NaN, rotatable_bonds: Number.NaN, tpsa: Number.NaN }
+    }
+
+    expect(calculateTenacity(material)).toBe(0.5)
+  })
+
+  it('uses custom tenacity weights when provided', () => {
+    const material = {
+      physchem: { molecular_weight: 400 },
+      molecular: { xlogp: -2, rotatable_bonds: 15, tpsa: 0 }
+    }
+
+    expect(calculateTenacity(material, { molecularWeight: 1, xlogp: 0, rotatableBonds: 0 })).toBe(1)
   })
 })
